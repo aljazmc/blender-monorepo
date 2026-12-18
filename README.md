@@ -14,7 +14,7 @@ Blender extensions for [extensions.blender.org](https://extensions.blender.org/)
 | `test.py` | Registers an extension in Blender without installing it, runs `test_<extension>()` of `test.py` and unregisters it. |
 | `build.py` | Validates an extension and packs it with Blender's own builder into `build/<id>-<version>.zip`. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish. |
+| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff. |
 
 ## An extension
 
@@ -44,7 +44,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` is commented out until there is something to publish: remove the `# ` at the start of every line to enable it. Enabled, it runs on GitHub's own `ubuntu-latest`, with the official build of Blender 5.2.3 installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also uploads the package to extensions.blender.org through its [API](https://developer.blender.org/docs/features/extensions/ci_cd/). The top of the file lists what it needs before the first run: the first version published by hand and a token in the secret `BLENDER_EXTENSIONS_TOKEN`.
+`.github/workflows/publish.yml` is commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff, which runs on a tag or by hand: remove the `# ` at the start of the other lines to enable the rest, which then runs after `lint`. Enabled, it runs on GitHub's own `ubuntu-latest`, with the official build of Blender 5.2.3 installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also uploads the package to extensions.blender.org through its [API](https://developer.blender.org/docs/features/extensions/ci_cd/). The top of the file lists what it needs before the first run: the first version published by hand and a token in the secret `BLENDER_EXTENSIONS_TOKEN`.
 
 ## License
 
