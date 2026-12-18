@@ -1,6 +1,6 @@
 # blender-monorepo
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Blender: 4.2+](https://img.shields.io/badge/Blender-4.2%2B-e87d0d?logo=blender&logoColor=white)](https://www.blender.org/)
 [![Output: extension .zip](https://img.shields.io/badge/output-extension%20.zip-0a7bbb)](#running-things)
 [![Docker: aljazmc/blender-debian](https://img.shields.io/badge/Docker-aljazmc%2Fblender--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/blender-debian)
@@ -48,4 +48,4 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## License
 
-[MIT](LICENSE)
+Copyright (c) 2026 aljazmc. Licensed under the [GNU General Public License v3.0 or later](LICENSE), the license of Blender, which [extensions.blender.org](https://docs.blender.org/manual/en/dev/extensions/licenses.html) requires of add-ons.
