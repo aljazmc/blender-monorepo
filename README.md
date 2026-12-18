@@ -57,6 +57,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/blender-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `blender-monorepo-ci` Docker volume, under `build/`.
 
+## Naming conventions
+
+An extension's folder is named after the `id` in its `blender_manifest.toml`, the name it has on extensions.blender.org, and its `version` is a semantic version. A release is tagged `<id>-v<version>`, and its file is `<id>-<version>.zip`, as Blender's own `extension build` names it: for example, `starter-v1.0.0` and `starter-1.0.0.zip`.
+
 ## Releases
 
 Each extension is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with a `blender_manifest.toml`, for the local CI and the release workflow alike:
