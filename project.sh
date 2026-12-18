@@ -4,6 +4,8 @@
 ##
 ##   ./project.sh test <extension>     run the extension's test in Blender
 ##   ./project.sh build <extension>    validate it and pack it into build/<id>-<version>.zip
+##   ./project.sh check [extension]    test and build every extension, or one, in Blender
+##                                     without a window, as the release workflow does
 ##   ./project.sh lint                 lint with Ruff, as the CI does
 ##   ./project.sh fix                  write the fixes of Ruff
 ##   ./project.sh blender <args>       run Blender, e.g. ./project.sh blender --version
@@ -25,6 +27,23 @@ run() {
 ## need <command> <extension>: stops with the usage when no extension is given
 need() {
     [ -n "${2:-}" ] || { echo "usage: ./project.sh $1 <extension>" >&2; exit 1; }
+}
+
+## check [package]: tests every extension of .github/packages.sh, or the one given, in
+## Blender without a window, and validates and packs it, as the release workflow does
+check() {
+    local packages=() package
+    if [ -n "${1:-}" ]; then
+        .github/packages.sh path "$1" > /dev/null
+        packages=("$1")
+    else
+        mapfile -t packages < <(.github/packages.sh list)
+    fi
+    for package in "${packages[@]}"; do
+        run blender -b --factory-startup --python-exit-code 1 -P test.py -- "$package"
+        run python3 build.py "$package"
+        echo "$package: ok"
+    done
 }
 
 clean() {
@@ -105,6 +124,7 @@ clean() {
 case "${1:-}" in
     test) need test "${2:-}"; run blender -b --factory-startup --python-exit-code 1 -P test.py -- "$2" ;;
     build) need build "${2:-}"; run python3 build.py "$2" ;;
+    check) check "${2:-}" ;;
     lint) run ruff check --no-cache . ;;
     fix) run ruff check --no-cache --fix . ;;
     blender) shift; run blender "$@" ;;
