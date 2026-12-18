@@ -1,61 +1,101 @@
 # Only the job lint, ShellCheck and Ruff, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # Publishes an extension to extensions.blender.org, the default repository of
-# # Blender, when a tag <extension>-v<version> is pushed, e.g. starter-v1.0.0.
-# # It runs on GitHub's own ubuntu-latest, with the official build of Blender
-# # installed there; the local CI (.github/act/ci.yml) tests in
-# # aljazmc/blender-debian instead.
+# # Releases the packages of .github/packages.sh on each push to main: every package whose
+# # version has no tag <package>-v<version> yet is tested and packed, released on GitHub with
+# # that tag and the commits since its last release as notes, and uploaded to
+# # extensions.blender.org, the default repository of Blender. It runs on GitHub's own
+# # ubuntu-latest, with the official build of Blender installed there; the local CI
+# # (.github/act/ci.yml) tests in aljazmc/blender-debian instead.
+# # Raising a package's version is what releases it; a package changed with the same version
+# # only gets a warning. A failed job can be rerun: it keeps the release of its first run.
 # #
 # # Once, before the first run:
-# #   1. publish the first version of the extension by hand on
-# #      https://extensions.blender.org/submit/, which makes its id known there
+# #   1. publish the first version of each extension manually on
+# #      https://extensions.blender.org/submit/, which makes its id known there, and
+# #      tag it <extension>-v<version>, so that the workflow does not upload it again
 # #   2. create a token on https://extensions.blender.org/settings/tokens/ and
 # #      save it as the repository secret BLENDER_EXTENSIONS_TOKEN
 # #
-# # The upload is the API of
-# # https://developer.blender.org/docs/features/extensions/ci_cd/: check it there
-# # before enabling, the site may have changed it.
+# # The upload is the API of https://developer.blender.org/docs/features/extensions/ci_cd/:
+# # check it there before enabling, the site may have changed it.
 #
-name: Publish to extensions.blender.org
+name: Release
 
 on:
-    workflow_dispatch:
-        inputs:
-            extension:
-                description: The extension to test and pack, e.g. starter
-                default: starter
     push:
-        tags:
-            - "*-v*"
+        branches: [main]
+    workflow_dispatch:
 
 permissions:
     contents: read
 
-env:
-    BLENDER: blender-5.2.3-linux-x64
-    BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
 
 jobs:
-    # the shell scripts and the Python scripts, as the local CI lints them, before anything is published
+    # the shell scripts, and the Python scripts, as the local CI lints them, before anything is released
     lint:
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        permissions:
-            contents: read
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
             - name: Install Ruff
               run: pipx install ruff==0.17.7
             - run: ruff check --no-cache .
-            - run: shellcheck project.sh
-#
-#     publish:
+            - run: shellcheck project.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
 #         needs: lint
 #         runs-on: ubuntu-latest
-#         timeout-minutes: 20
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
 #         steps:
 #             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, releases it on GitHub with its tag, and uploads it to extensions.blender.org
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 20
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
+#         env:
+#             PACKAGE: ${{ matrix.package }}
+#             BLENDER: blender-5.2.3-linux-x64
+#             BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
 #
 #             - name: Install Blender
 #               run: |
@@ -66,39 +106,28 @@ jobs:
 #                   curl -fsSL "$BLENDER_URL" | tar -xJ -C "$RUNNER_TEMP"
 #                   echo "$RUNNER_TEMP/$BLENDER" >> "$GITHUB_PATH"
 #
-#             - name: Read the extension
-#               id: extension
-#               env:
-#                   INPUT: ${{ inputs.extension }}
-#               run: |
-#                   if [ "$GITHUB_REF_TYPE" = tag ]; then
-#                       extension="${GITHUB_REF_NAME%-v*}"
-#                       version="${GITHUB_REF_NAME##*-v}"
-#                       grep -qx "version = \"$version\"" "$extension/blender_manifest.toml" ||
-#                           { echo "the tag does not match the version in $extension/blender_manifest.toml"; exit 1; }
-#                   else
-#                       extension="$INPUT"
-#                       version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$extension/blender_manifest.toml")
-#                   fi
-#                   echo "extension=$extension" >> "$GITHUB_OUTPUT"
-#                   echo "version=$version" >> "$GITHUB_OUTPUT"
-#
 #             - name: Test and pack
-#               env:
-#                   EXTENSION: ${{ steps.extension.outputs.extension }}
 #               run: |
-#                   blender -b --factory-startup --python-exit-code 1 -P test.py -- "$EXTENSION"
-#                   python3 build.py "$EXTENSION"
+#                   blender -b --factory-startup --python-exit-code 1 -P test.py -- "$PACKAGE"
+#                   python3 build.py "$PACKAGE"
 #
-#             - name: Upload
-#               if: github.ref_type == 'tag'
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "build/$PACKAGE-$VERSION.zip" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi
+#
+#             - name: Upload to extensions.blender.org
 #               env:
 #                   TOKEN: ${{ secrets.BLENDER_EXTENSIONS_TOKEN }}
-#                   EXTENSION: ${{ steps.extension.outputs.extension }}
-#                   VERSION: ${{ steps.extension.outputs.version }}
 #               run: |
 #                   curl --fail-with-body -X POST \
 #                       -H "Authorization: bearer $TOKEN" \
-#                       -F "version_file=@build/$EXTENSION-$VERSION.zip" \
-#                       --form-string "release_notes=Release $VERSION" \
-#                       "https://extensions.blender.org/api/v1/extensions/$EXTENSION/versions/upload/"
+#                       -F "version_file=@build/$PACKAGE-$VERSION.zip" \
+#                       --form-string "release_notes=$(.github/packages.sh notes "$PACKAGE")" \
+#                       "https://extensions.blender.org/api/v1/extensions/$PACKAGE/versions/upload/"
