@@ -1,0 +1,63 @@
+# Publishes an extension to extensions.blender.org, the default repository of
+# Blender, when a tag <extension>-v<version> is pushed, e.g. starter-v1.0.0.
+#
+# Not enabled yet: the job below only says so. To enable it:
+#   1. publish the first version of the extension by hand on
+#      https://extensions.blender.org/submit/, which makes its id known there
+#   2. create a token on https://extensions.blender.org/settings/tokens/ and
+#      save it as the repository secret BLENDER_EXTENSIONS_TOKEN
+#   3. use an aljazmc/blender-debian build with curl (after 20261214)
+#   4. remove the step "Not enabled" and uncomment the rest
+#
+# The upload is the API of
+# https://developer.blender.org/docs/features/extensions/ci_cd/: check it there
+# before enabling, the site may have changed it.
+
+name: Publish to extensions.blender.org
+
+on:
+    workflow_dispatch:
+    # push:
+    #     tags:
+    #         - "*-v*"
+
+permissions:
+    contents: read
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        # container: aljazmc/blender-debian:5.2.3-YYYYMMDD
+        timeout-minutes: 15
+        steps:
+            - name: Not enabled
+              run: echo "Publishing is not enabled yet, see the top of .github/workflows/publish.yml"
+
+            # - uses: actions/checkout@v7
+
+            # - name: Read the tag
+            #   id: tag
+            #   run: |
+            #       extension="${GITHUB_REF_NAME%-v*}"
+            #       version="${GITHUB_REF_NAME##*-v}"
+            #       grep -qx "version = \"$version\"" "$extension/blender_manifest.toml" ||
+            #           { echo "the tag does not match the version in $extension/blender_manifest.toml"; exit 1; }
+            #       echo "extension=$extension" >> "$GITHUB_OUTPUT"
+            #       echo "version=$version" >> "$GITHUB_OUTPUT"
+
+            # - name: Test and pack
+            #   run: |
+            #       blender -b --factory-startup --python-exit-code 1 -P test.py -- "${{ steps.tag.outputs.extension }}"
+            #       python3 build.py "${{ steps.tag.outputs.extension }}"
+
+            # - name: Upload
+            #   env:
+            #       TOKEN: ${{ secrets.BLENDER_EXTENSIONS_TOKEN }}
+            #       EXTENSION: ${{ steps.tag.outputs.extension }}
+            #       VERSION: ${{ steps.tag.outputs.version }}
+            #   run: |
+            #       curl --fail-with-body -X POST \
+            #           -H "Authorization: bearer $TOKEN" \
+            #           -F "version_file=@build/$EXTENSION-$VERSION.zip" \
+            #           --form-string "release_notes=Release $VERSION" \
+            #           "https://extensions.blender.org/api/v1/extensions/$EXTENSION/versions/upload/"
