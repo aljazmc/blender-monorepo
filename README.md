@@ -14,7 +14,7 @@ Blender extensions for [extensions.blender.org](https://extensions.blender.org/)
 | `test.py` | Registers an extension in Blender without installing it, runs `test_<extension>()` of `test.py` and unregisters it. |
 | `build.py` | Validates an extension and packs it with Blender's own builder into `build/<id>-<version>.zip`. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing to extensions.blender.org, not enabled yet. |
+| `.github/workflows/publish.yml` | Publishing to extensions.blender.org, its upload not enabled yet. |
 
 ## An extension
 
@@ -41,7 +41,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` is meant to upload an extension to extensions.blender.org through its [API](https://developer.blender.org/docs/features/extensions/ci_cd/) when a tag `<extension>-v<version>` is pushed, e.g. `starter-v1.0.0`. It is not enabled: its steps are commented out, and the top of the file lists what it needs first, a token in the secret `BLENDER_EXTENSIONS_TOKEN` and the first version published by hand.
+`.github/workflows/publish.yml` runs on GitHub's own `ubuntu-latest`, with the official build of Blender 5.2.3 installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it is meant to upload the package to extensions.blender.org through its [API](https://developer.blender.org/docs/features/extensions/ci_cd/) too. Uploading is not enabled: the tag trigger and the step are commented out, and the top of the file lists what they need first, a token in the secret `BLENDER_EXTENSIONS_TOKEN` and the first version published by hand.
 
 ## License
 
