@@ -1,0 +1,6 @@
+# Ruff's defaults, minus the rules the Blender API breaks on purpose
+
+[lint]
+ignore = [
+    "RUF012",  # bl_options and the like are sets Blender reads off the class
+]

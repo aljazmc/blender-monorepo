@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+
+# the id is the name on extensions.blender.org, the folder name is the same
+id = "starter"
+version = "1.0.0"
+name = "Starter"
+tagline = "Adds a cube with a material, the template for new extensions"
+maintainer = "aljazmc"
+type = "add-on"
+
+tags = ["Object"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:MIT"]
+copyright = ["2026 aljazmc"]
