@@ -1,0 +1,48 @@
+# blender-monorepo
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Blender: 4.2+](https://img.shields.io/badge/Blender-4.2%2B-e87d0d?logo=blender&logoColor=white)](https://www.blender.org/)
+[![Output: extension .zip](https://img.shields.io/badge/output-extension%20.zip-0a7bbb)](#running-things)
+[![Docker: aljazmc/blender-debian](https://img.shields.io/badge/Docker-aljazmc%2Fblender--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/blender-debian)
+[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#ci)
+
+Blender extensions for [extensions.blender.org](https://extensions.blender.org/): one folder an extension, and a test runner and a packer at the root.
+
+| Path | What it is |
+| --- | --- |
+| `<extension>/` | An extension: `blender_manifest.toml` and `__init__.py` with `register()` and `unregister()`, e.g. `starter/`. The folder is named after the manifest's `id`. |
+| `test.py` | Registers an extension in Blender without installing it, runs `test_<extension>()` of `test.py` and unregisters it. |
+| `build.py` | Validates an extension and packs it with Blender's own builder into `build/<id>-<version>.zip`. |
+| `.github/act/ci.yml` | The local CI. |
+| `.github/workflows/publish.yml` | Publishing to extensions.blender.org, not enabled yet. |
+
+## An extension
+
+`starter/` adds **Add > Starter Cube** to the 3D viewport: a cube with a blue material at the 3D cursor. A new extension: copy `starter/` to `<id>/`, change `id`, `name` and `tagline` in its manifest and the operator in `__init__.py`, and add a `test_<id>()` to `test.py`. See the [manifest reference](https://docs.blender.org/manual/en/latest/advanced/extensions/getting_started.html) for the other fields.
+
+## Running things
+
+Blender and Ruff run in Docker, in [`aljazmc/blender-debian`](https://hub.docker.com/r/aljazmc/blender-debian), the image of the CI, nothing is installed on the host:
+
+```sh
+./project.sh test starter     # run its test in Blender
+./project.sh build starter    # build/starter-1.0.0.zip
+./project.sh lint             # lint with Ruff
+./project.sh fix              # write the fixes of Ruff
+./project.sh blender <args>   # any Blender command, e.g. ./project.sh blender --version
+./project.sh shell            # a shell in the container
+```
+
+`docker-compose.yml` runs them as the host user on the repository; `build/` is ignored by git. To try a package in Blender: **Edit > Preferences > Get Extensions > Install from Disk**.
+
+## CI
+
+The CI is local only, run from the root with `gh act --trust-project-actrc` ([act](https://github.com/nektos/act)), never on GitHub. It reads `.actrc`; act ignores its container options, which mount the volume, without `--trust-project-actrc`. `.actrc` runs `.github/act/ci.yml` in `aljazmc/blender-debian`: it lints with Ruff, tests and packs every extension and copies the packages into the `blender-monorepo-ci` Docker volume, under `build/`.
+
+## Publishing
+
+`.github/workflows/publish.yml` is meant to upload an extension to extensions.blender.org through its [API](https://developer.blender.org/docs/features/extensions/ci_cd/) when a tag `<extension>-v<version>` is pushed, e.g. `starter-v1.0.0`. It is not enabled: its steps are commented out, and the top of the file lists what it needs first, a token in the secret `BLENDER_EXTENSIONS_TOKEN` and the first version published by hand.
+
+## License
+
+[MIT](LICENSE)
