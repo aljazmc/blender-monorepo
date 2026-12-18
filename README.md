@@ -30,8 +30,11 @@ Blender and Ruff run in Docker, in [`aljazmc/blender-debian`](https://hub.docker
 ./project.sh lint             # lint with Ruff
 ./project.sh fix              # write the fixes of Ruff
 ./project.sh blender <args>   # any Blender command, e.g. ./project.sh blender --version
+./project.sh clean [-n]       # remove build/ and the caches (-n only lists it)
 ./project.sh shell            # a shell in the container
 ```
+
+`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
 
 `docker-compose.yml` runs them as the host user on the repository; `build/` is ignored by git. To try a package in Blender: **Edit > Preferences > Get Extensions > Install from Disk**.
 
