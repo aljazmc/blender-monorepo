@@ -13,7 +13,9 @@ A monorepo of Blender extensions for [extensions.blender.org](https://extensions
 | Path | Purpose |
 | --- | --- |
 | `<extension>/` | One extension: `blender_manifest.toml` and an `__init__.py` with `register()` and `unregister()`, for example `starter/`. The folder name matches the `id` in the manifest. |
-| `test.py` | Registers an extension in Blender without installing it, runs its `test_<extension>()` function and unregisters it. |
+| `<extension>/tests/` | The extension's own tests, which the manifest's `paths_exclude_pattern` leaves out of its package. |
+| `tests/` | The universal tests, which every extension passes. It is not an extension. |
+| `test.py` | Registers an extension in Blender without installing it, runs the universal tests of `tests/` and then the extension's own tests, and unregisters it. A test is a function `test_<what>(module, folder)` in a file `test_<what>.py`. |
 | `build.py` | Validates an extension and packs it with Blender's own builder into `build/<id>-<version>.zip`. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
@@ -25,7 +27,7 @@ A monorepo of Blender extensions for [extensions.blender.org](https://extensions
 
 1. Copy `starter/` to `<id>/`.
 2. Change `id`, `name` and `tagline` in its manifest, and the operator in `__init__.py`.
-3. Add a `test_<id>()` function to `test.py`.
+3. Change the tests in its `tests/` folder.
 
 The [manifest reference](https://docs.blender.org/manual/en/latest/advanced/extensions/getting_started.html) describes the remaining fields.
 
